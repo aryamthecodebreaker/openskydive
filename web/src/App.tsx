@@ -98,7 +98,9 @@ export function App() {
             </a>
             <a href="#install" className="btn btn-primary">
               <Terminal size={14} />
-              <span>One-Line Install</span>
+              <span>
+                <span className="hide-xs">One-Line </span>Install
+              </span>
             </a>
           </div>
         </div>

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 type SimMode = 'control' | 'guide';
+type TargetKey = 'hero-layer' | 'scale-2x' | 'export-btn' | 'release-card' | 'send-email' | 'dpi-card';
 
 interface Scenario {
   id: string;
@@ -21,8 +22,10 @@ interface Scenario {
   approvalReason?: string;
   steps: Array<{
     caption: string;
+    target: TargetKey;
+    tag: string;
+    step: number;
     cursor: { x: number; y: number };
-    box: { left: string; top: string; width: string; height: string; label: string; step: number };
     click?: boolean;
   }>;
 }
@@ -35,20 +38,26 @@ const SCENARIOS: Scenario[] = [
     steps: [
       {
         caption: 'Spotted "Hero Card" in Layers panel',
+        target: 'hero-layer',
+        tag: 'Select Hero Card',
+        step: 1,
         cursor: { x: 14, y: 34 },
-        box: { left: '2%', top: '23%', width: '20%', height: '13%', label: 'Select Hero Card', step: 1 },
         click: true,
       },
       {
         caption: 'Setting export scale to 2x PNG',
-        cursor: { x: 86, y: 40 },
-        box: { left: '78%', top: '31%', width: '20%', height: '14%', label: 'Set 2x PNG', step: 2 },
+        target: 'scale-2x',
+        tag: 'Set 2x PNG',
+        step: 2,
+        cursor: { x: 86, y: 34 },
         click: true,
       },
       {
         caption: 'Clicking Export Asset — ready in ~/Exports',
-        cursor: { x: 86, y: 58 },
-        box: { left: '78%', top: '49%', width: '20%', height: '13%', label: 'Export Asset', step: 3 },
+        target: 'export-btn',
+        tag: 'Export Asset',
+        step: 3,
+        cursor: { x: 86, y: 48 },
         click: true,
       },
     ],
@@ -62,13 +71,17 @@ const SCENARIOS: Scenario[] = [
     steps: [
       {
         caption: 'Reading draft release notes in workspace',
-        cursor: { x: 48, y: 36 },
-        box: { left: '25%', top: '18%', width: '50%', height: '27%', label: 'Verify v0.1.0 notes', step: 1 },
+        target: 'release-card',
+        tag: 'Verify v0.1.0 notes',
+        step: 1,
+        cursor: { x: 48, y: 34 },
       },
       {
         caption: 'Paused before sending outbound email — awaiting your approval',
-        cursor: { x: 64, y: 63 },
-        box: { left: '53%', top: '54%', width: '22%', height: '12%', label: 'Send email (Guarded)', step: 2 },
+        target: 'send-email',
+        tag: 'Send email (Guarded)',
+        step: 2,
+        cursor: { x: 64, y: 58 },
         click: true,
       },
     ],
@@ -80,8 +93,10 @@ const SCENARIOS: Scenario[] = [
     steps: [
       {
         caption: 'Placed visual callouts — zero mouse movement in Guide Mode',
+        target: 'dpi-card',
+        tag: 'DPI-v2 Scaling Active',
+        step: 1,
         cursor: { x: 42, y: 56 },
-        box: { left: '25%', top: '49%', width: '48%', height: '22%', label: 'Enable DPI-v2 Toggle here', step: 1 },
       },
     ],
   },
@@ -153,6 +168,51 @@ export function DesktopSimulator() {
     }
   };
 
+  const getStepForTarget = (key: TargetKey) => {
+    if (mode === 'guide') {
+      return scenario.steps.find((s) => s.target === key) ?? null;
+    }
+    return currentStep.target === key ? currentStep : null;
+  };
+
+  const ringClass = (key: TargetKey) => {
+    const match = getStepForTarget(key);
+    if (!match) return 'target-ring';
+    if (status === 'paused_human' || status === 'approval') return 'target-ring active-paused';
+    return mode === 'guide' ? 'target-ring active-guide' : 'target-ring active-control';
+  };
+
+  const renderTag = (key: TargetKey) => {
+    const match = getStepForTarget(key);
+    if (!match) return null;
+    const variant =
+      status === 'paused_human' || status === 'approval'
+        ? 'paused'
+        : mode === 'guide'
+          ? 'guide'
+          : '';
+    return (
+      <span className={`anchored-tag ${variant}`}>
+        {mode === 'guide' ? (
+          <span
+            style={{
+              width: 15,
+              height: 15,
+              borderRadius: 999,
+              background: '#059669',
+              display: 'inline-grid',
+              placeItems: 'center',
+              fontSize: 10,
+            }}
+          >
+            {match.step}
+          </span>
+        ) : null}
+        {match.tag}
+      </span>
+    );
+  };
+
   const auraClass =
     status === 'paused_human' || status === 'approval'
       ? 'paused'
@@ -184,7 +244,7 @@ export function DesktopSimulator() {
           <Hand size={14} color="#d97706" />
           <span>
             {mode === 'control' && status === 'running'
-              ? 'Move your mouse inside the desktop below to test Mouse Escape'
+              ? 'Move your mouse (or tap) inside the desktop below to test Mouse Escape'
               : mode === 'guide'
                 ? 'Guide Mode draws click-through overlays without touching your cursor'
                 : 'Try switching scenarios or toggling Guide / Control mode'}
@@ -202,26 +262,42 @@ export function DesktopSimulator() {
         <div className={`desktop-aura ${auraClass}`} />
 
         <div className="desktop-topbar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div className="desktop-dots">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+            <div className="desktop-dots" style={{ flexShrink: 0 }}>
               <span />
               <span />
               <span />
             </div>
-            <span className="mono" style={{ fontSize: 11.5 }}>
-              Interactive Desktop Preview · Windows 11 / macOS / Linux
+            <span
+              className="mono"
+              style={{
+                fontSize: 11.5,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              Desktop Preview <span className="hide-xs">· Windows 11 / macOS / Linux</span>
             </span>
           </div>
-          <div className="mono" style={{ fontSize: 11, color: status === 'paused_human' ? '#fbbf24' : '#7dd3fc' }}>
+          <div
+            className="mono"
+            style={{
+              fontSize: 11,
+              flexShrink: 0,
+              whiteSpace: 'nowrap',
+              color: status === 'paused_human' ? '#fbbf24' : '#7dd3fc',
+            }}
+          >
             {status === 'paused_human'
               ? `HUMAN TAKEOVER (${humanTakeoverMs}ms)`
               : status === 'approval'
                 ? 'SAFETY GATE PAUSED'
                 : mode === 'guide'
-                  ? 'GUIDE OVERLAY · CLICK-THROUGH'
+                  ? 'GUIDE OVERLAY'
                   : status === 'done'
                     ? 'TASK COMPLETE'
-                    : 'CONTROL ACTIVE · 1024px DIFF'}
+                    : 'CONTROL ACTIVE'}
           </div>
         </div>
 
@@ -229,7 +305,8 @@ export function DesktopSimulator() {
           <aside className="mock-sidebar" aria-hidden="true">
             <div className="mock-label">Workspace Layers</div>
             <div className="mock-layer">Frame / Launch Deck</div>
-            <div className={`mock-layer ${stepIdx >= 0 ? 'selected' : ''}`}>
+            <div className={`mock-layer selected ${ringClass('hero-layer')}`}>
+              {renderTag('hero-layer')}
               <span>Hero Card</span>
               <span className="mono" style={{ fontSize: 10.5 }}>2x</span>
             </div>
@@ -243,8 +320,9 @@ export function DesktopSimulator() {
           </aside>
 
           <div className="mock-center">
-            <div className="mock-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <div className={`mock-card ${ringClass('release-card')}`}>
+              {renderTag('release-card')}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 8 }}>
                 <span className="mono" style={{ fontSize: 11.5, color: '#7dd3fc' }}>
                   release-v0.1.0.md
                 </span>
@@ -256,6 +334,7 @@ export function DesktopSimulator() {
                     borderRadius: 999,
                     background: 'rgba(52, 211, 153, 0.14)',
                     color: '#6ee7b7',
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   MIT Open Source
@@ -270,24 +349,36 @@ export function DesktopSimulator() {
               </p>
             </div>
 
-            <div className="mock-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <div>
+            <div
+              className={`mock-card ${ringClass('dpi-card')}`}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 14,
+                flexWrap: 'wrap',
+              }}
+            >
+              {renderTag('dpi-card')}
+              <div style={{ flex: 1, minWidth: 200 }}>
                 <div style={{ fontSize: 13.5, fontWeight: 600 }}>Per-Monitor DPI-v2 Precision</div>
                 <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>
                   Normalized 0..1000 coordinates stay exact at 100%, 125%, 150%, and 200% scaling.
                 </div>
               </div>
               <span
-                className="mono"
+                className={`mono ${ringClass('send-email')}`}
                 style={{
                   fontSize: 12,
-                  padding: '6px 12px',
+                  padding: '7px 13px',
                   borderRadius: 9,
                   background: 'rgba(56, 189, 248, 0.14)',
                   border: '1px solid rgba(56, 189, 248, 0.4)',
                   color: '#bae6fd',
+                  whiteSpace: 'nowrap',
                 }}
               >
+                {renderTag('send-email')}
                 Send email
               </span>
             </div>
@@ -299,108 +390,52 @@ export function DesktopSimulator() {
               <span>Format</span>
               <span className="mono">PNG</span>
             </div>
-            <div className={`mock-inspector-btn ${stepIdx >= 1 ? 'accent' : ''}`}>
+            <div className={`mock-inspector-btn ${stepIdx >= 1 ? 'accent' : ''} ${ringClass('scale-2x')}`}>
+              {renderTag('scale-2x')}
               <span>Scale</span>
               <span className="mono">2x Retina</span>
             </div>
-            <div className={`mock-inspector-btn ${stepIdx >= 2 ? 'accent' : ''}`}>
+            <div className={`mock-inspector-btn ${stepIdx >= 2 ? 'accent' : ''} ${ringClass('export-btn')}`}>
+              {renderTag('export-btn')}
               <span>Export Asset</span>
               <span className="mono">⌘E</span>
             </div>
           </aside>
         </div>
 
-        {/* Click-through visual overlay layer */}
-        <div className="sim-overlay-layer">
-          {mode === 'guide' ? (
-            scenario.steps.map((st) => (
-              <div
-                key={st.box.step}
-                className="sim-box"
+        {/* Live AI ghost cursor indicator (desktop Control Mode) */}
+        {mode === 'control' && status === 'running' && (
+          <div className="sim-overlay-layer hide-xs">
+            <div
+              className="sim-ghost-cursor"
+              style={{ left: `${currentStep.cursor.x}%`, top: `${currentStep.cursor.y}%` }}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="#38bdf8" stroke="#061019" strokeWidth="2">
+                <path d="M4 3l7.5 18 2.6-6.9L21 11.5 4 3z" />
+              </svg>
+              <span
+                className="mono"
                 style={{
-                  left: st.box.left,
-                  top: st.box.top,
-                  width: st.box.width,
-                  height: st.box.height,
+                  background: 'rgba(6, 16, 25, 0.94)',
+                  border: '1px solid rgba(56, 189, 248, 0.65)',
+                  color: '#bae6fd',
+                  fontSize: 10.5,
+                  padding: '2px 7px',
+                  borderRadius: 999,
                 }}
               >
-                <span className="sim-box-tag">
-                  <span
-                    style={{
-                      width: 17,
-                      height: 17,
-                      borderRadius: 999,
-                      background: '#059669',
-                      display: 'inline-grid',
-                      placeItems: 'center',
-                      fontSize: 10.5,
-                    }}
-                  >
-                    {st.box.step}
-                  </span>
-                  {st.box.label}
-                </span>
-              </div>
-            ))
-          ) : (
-            <>
+                OpenSkydive
+              </span>
+            </div>
+            {currentStep.click && (
               <div
-                className="sim-box"
-                style={{
-                  left: currentStep.box.left,
-                  top: currentStep.box.top,
-                  width: currentStep.box.width,
-                  height: currentStep.box.height,
-                  borderColor: status === 'paused_human' ? '#fbbf24' : '#38bdf8',
-                  background:
-                    status === 'paused_human'
-                      ? 'rgba(251, 191, 36, 0.14)'
-                      : 'rgba(56, 189, 248, 0.12)',
-                }}
-              >
-                <span
-                  className="sim-box-tag"
-                  style={{ borderColor: status === 'paused_human' ? '#fbbf24' : '#38bdf8' }}
-                >
-                  {currentStep.box.label}
-                </span>
-              </div>
-
-              {status === 'running' && (
-                <>
-                  <div
-                    className="sim-ghost-cursor"
-                    style={{ left: `${currentStep.cursor.x}%`, top: `${currentStep.cursor.y}%` }}
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#38bdf8" stroke="#061019" strokeWidth="2">
-                      <path d="M4 3l7.5 18 2.6-6.9L21 11.5 4 3z" />
-                    </svg>
-                    <span
-                      className="mono"
-                      style={{
-                        background: 'rgba(6, 16, 25, 0.94)',
-                        border: '1px solid rgba(56, 189, 248, 0.65)',
-                        color: '#bae6fd',
-                        fontSize: 10.5,
-                        padding: '2px 7px',
-                        borderRadius: 999,
-                      }}
-                    >
-                      OpenSkydive
-                    </span>
-                  </div>
-                  {currentStep.click && (
-                    <div
-                      key={rippleKey}
-                      className="sim-ripple"
-                      style={{ left: `${currentStep.cursor.x}%`, top: `${currentStep.cursor.y}%` }}
-                    />
-                  )}
-                </>
-              )}
-            </>
-          )}
-        </div>
+                key={rippleKey}
+                className="sim-ripple"
+                style={{ left: `${currentStep.cursor.x}%`, top: `${currentStep.cursor.y}%` }}
+              />
+            )}
+          </div>
+        )}
 
         {/* Simulated OpenSkydive Floating HUD */}
         <div
@@ -423,7 +458,7 @@ export function DesktopSimulator() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 12.5 }}>
-                <ShieldAlert size={16} color="#fbbf24" />
+                <ShieldAlert size={16} color="#fbbf24" style={{ flexShrink: 0 }} />
                 <span>
                   <strong style={{ color: '#fde68a' }}>Confirm sensitive action:</strong>{' '}
                   {scenario.approvalReason}
