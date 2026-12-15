@@ -135,3 +135,20 @@ export function didHumanMoveMouse(
   const dy = actualPx.y - expectedPx.y;
   return Math.hypot(dx, dy) > thresholdPx;
 }
+
+export function isSensitiveWindowTitle(
+  windowTitle: string,
+  safety: SafetyConfig
+): { blocked: boolean; matchedPattern?: string } {
+  if (!safety.privacyGuardEnabled || !windowTitle.trim()) {
+    return { blocked: false };
+  }
+  const lower = windowTitle.toLowerCase();
+  for (const rawPattern of safety.excludedWindowPatterns) {
+    const pattern = rawPattern.trim().toLowerCase();
+    if (pattern && lower.includes(pattern)) {
+      return { blocked: true, matchedPattern: rawPattern.trim() };
+    }
+  }
+  return { blocked: false };
+}

@@ -165,6 +165,8 @@ export interface SafetyConfig {
   doubleEscKillEnabled: boolean;
   confirmSensitiveActions: boolean;
   sensitiveCountdownMs: number;
+  privacyGuardEnabled: boolean;
+  excludedWindowPatterns: string[];
 }
 
 export interface AppConfig {
@@ -215,6 +217,17 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
     doubleEscKillEnabled: true,
     confirmSensitiveActions: true,
     sensitiveCountdownMs: 3000,
+    privacyGuardEnabled: true,
+    excludedWindowPatterns: [
+      '1password',
+      'bitwarden',
+      'keepass',
+      'lastpass',
+      'dashlane',
+      'windows security',
+      'credential manager',
+      'keychain access',
+    ],
   },
   defaultMode: 'control',
   toggleHudShortcut: 'CommandOrControl+Shift+Space',

@@ -26,6 +26,7 @@ interface PendingWinCommand {
 const WIN_BRIDGE_SCRIPT = `
 Add-Type -TypeDefinition @"
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
@@ -35,6 +36,37 @@ public static class SkydiveNative {
     public struct POINT {
         public int X;
         public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct INPUT {
+        public uint type;
+        public InputUnion U;
+    }
+
+    [StructLayout(LayoutKind.Explicit)]
+    public struct InputUnion {
+        [FieldOffset(0)] public MOUSEINPUT mi;
+        [FieldOffset(0)] public KEYBDINPUT ki;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MOUSEINPUT {
+        public int dx;
+        public int dy;
+        public uint mouseData;
+        public uint dwFlags;
+        public uint time;
+        public UIntPtr dwExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct KEYBDINPUT {
+        public ushort wVk;
+        public ushort wScan;
+        public uint dwFlags;
+        public uint time;
+        public UIntPtr dwExtraInfo;
     }
 
     [DllImport("user32.dll")]
@@ -49,12 +81,29 @@ public static class SkydiveNative {
     [DllImport("user32.dll")]
     public static extern void mouse_event(uint dwFlags, uint dx, uint dy, int dwData, UIntPtr dwExtraInfo);
 
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
+
     [DllImport("user32.dll")]
     public static extern short GetAsyncKeyState(int vKey);
 
-    public static void InitDpi() {
-        try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch {}
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int GetWindowText(IntPtr hWnd, System.Text.StringBuilder text, int count);
+
+    public static string GetActiveWindowTitle() {
+        IntPtr hwnd = GetForegroundWindow();
+        if (hwnd == IntPtr.Zero) return "";
+        var sb = new System.Text.StringBuilder(256);
+        GetWindowText(hwnd, sb, sb.Capacity);
+        return sb.ToString();
     }
+
+    public const uint INPUT_KEYBOARD = 1;
+    public const uint KEYEVENTF_KEYUP = 0x0002;
+    public const uint KEYEVENTF_UNICODE = 0x0004;
 
     public const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
     public const uint MOUSEEVENTF_LEFTUP = 0x0004;
@@ -63,6 +112,10 @@ public static class SkydiveNative {
     public const uint MOUSEEVENTF_MIDDLEDOWN = 0x0020;
     public const uint MOUSEEVENTF_MIDDLEUP = 0x0040;
     public const uint MOUSEEVENTF_WHEEL = 0x0800;
+
+    public static void InitDpi() {
+        try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch {}
+    }
 
     public static string GetPos() {
         POINT p;
@@ -106,6 +159,41 @@ public static class SkydiveNative {
         SetCursorPos(x, y);
         mouse_event(MOUSEEVENTF_WHEEL, 0, 0, deltaY, UIntPtr.Zero);
     }
+
+    public static void TypeUnicode(string text, bool submit) {
+        if (string.IsNullOrEmpty(text) && !submit) return;
+        var list = new List<INPUT>();
+        foreach (char ch in text) {
+            if (ch == '\\r') continue;
+            if (ch == '\\n') {
+                list.Add(MakeVk(0x0D, false));
+                list.Add(MakeVk(0x0D, true));
+                continue;
+            }
+            list.Add(new INPUT {
+                type = INPUT_KEYBOARD,
+                U = new InputUnion { ki = new KEYBDINPUT { wVk = 0, wScan = ch, dwFlags = KEYEVENTF_UNICODE } }
+            });
+            list.Add(new INPUT {
+                type = INPUT_KEYBOARD,
+                U = new InputUnion { ki = new KEYBDINPUT { wVk = 0, wScan = ch, dwFlags = KEYEVENTF_UNICODE | KEYEVENTF_KEYUP } }
+            });
+        }
+        if (submit) {
+            list.Add(MakeVk(0x0D, false));
+            list.Add(MakeVk(0x0D, true));
+        }
+        if (list.Count > 0) {
+            SendInput((uint)list.Count, list.ToArray(), Marshal.SizeOf(typeof(INPUT)));
+        }
+    }
+
+    private static INPUT MakeVk(ushort vk, bool keyUp) {
+        return new INPUT {
+            type = INPUT_KEYBOARD,
+            U = new InputUnion { ki = new KEYBDINPUT { wVk = vk, wScan = 0, dwFlags = keyUp ? KEYEVENTF_KEYUP : 0 } }
+        };
+    }
 }
 "@ -ReferencedAssemblies System.Windows.Forms
 
@@ -121,6 +209,9 @@ while ($true) {
         switch ($cmd.op) {
             "pos" {
                 [Console]::Out.WriteLine("OK:" + [SkydiveNative]::GetPos())
+            }
+            "win" {
+                [Console]::Out.WriteLine("OK:" + [SkydiveNative]::GetActiveWindowTitle())
             }
             "move" {
                 [SkydiveNative]::SetCursorPos([int]$cmd.x, [int]$cmd.y) | Out-Null
@@ -139,12 +230,7 @@ while ($true) {
                 [Console]::Out.WriteLine("OK:scrolled")
             }
             "type" {
-                $escaped = [string]$cmd.text -replace '([+^%~(){}\[\]])', '{$1}'
-                [System.Windows.Forms.SendKeys]::SendWait($escaped)
-                if ([bool]$cmd.submit) {
-                    Start-Sleep -Milliseconds 35
-                    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
-                }
+                [SkydiveNative]::TypeUnicode([string]$cmd.text, [bool]$cmd.submit)
                 [Console]::Out.WriteLine("OK:typed")
             }
             "hotkey" {
@@ -202,6 +288,36 @@ function toWindowsSendKeys(keys: string[]): string {
   }
 
   return `${mods.join('')}${mainKeys.join('')}`;
+}
+
+function toMacAppleScriptHotkey(keys: string[]): string {
+  const mods: string[] = [];
+  let mainKey = '';
+  let keyCode: number | null = null;
+
+  for (const raw of keys) {
+    const k = raw.trim().toLowerCase();
+    if (k === 'cmd' || k === 'command' || k === 'meta') mods.push('command down');
+    else if (k === 'ctrl' || k === 'control') mods.push('control down');
+    else if (k === 'alt' || k === 'option') mods.push('option down');
+    else if (k === 'shift') mods.push('shift down');
+    else if (k === 'enter' || k === 'return') keyCode = 36;
+    else if (k === 'tab') keyCode = 48;
+    else if (k === 'space') keyCode = 49;
+    else if (k === 'backspace' || k === 'delete') keyCode = 51;
+    else if (k === 'esc' || k === 'escape') keyCode = 53;
+    else if (k === 'left') keyCode = 123;
+    else if (k === 'right') keyCode = 124;
+    else if (k === 'down') keyCode = 125;
+    else if (k === 'up') keyCode = 126;
+    else mainKey = k.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  }
+
+  const usingClause = mods.length > 0 ? ` using {${mods.join(', ')}}` : '';
+  if (keyCode !== null) {
+    return `tell application "System Events" to key code ${keyCode}${usingClause}`;
+  }
+  return `tell application "System Events" to keystroke "${mainKey}"${usingClause}`;
 }
 
 export class InputController {
@@ -291,6 +407,25 @@ export class InputController {
     const x = Math.round((bounds.x + (nx / 1000) * bounds.width) * scale);
     const y = Math.round((bounds.y + (ny / 1000) * bounds.height) * scale);
     return { x, y };
+  }
+
+  public async getActiveWindowTitle(): Promise<string> {
+    try {
+      if (process.platform === 'win32') {
+        return (await this.sendWin({ op: 'win' })).trim();
+      }
+      if (process.platform === 'darwin') {
+        const { stdout } = await execFileAsync('osascript', [
+          '-e',
+          'tell application "System Events" to get name of first application process whose frontmost is true',
+        ]);
+        return stdout.trim();
+      }
+      const { stdout } = await execFileAsync('xdotool', ['getactivewindow', 'getwindowname']);
+      return stdout.trim();
+    } catch {
+      return '';
+    }
   }
 
   public async pollCursorAndEscape(): Promise<{ cursor: CursorPoint; escapeDown: boolean }> {
@@ -473,11 +608,32 @@ export class InputController {
         }
       `;
       await execFileAsync('osascript', ['-l', 'JavaScript', '-e', script]);
+    } else if (action.type === 'drag') {
+      const from = this.toPhysicalPoint(action.fromX, action.fromY, bounds);
+      const to = this.toPhysicalPoint(action.toX, action.toY, bounds);
+      this.lastAiTarget = to;
+      const script = `
+        ObjC.import('CoreGraphics');
+        const p1 = $.CGPointMake(${from.x}, ${from.y});
+        const p2 = $.CGPointMake(${to.x}, ${to.y});
+        $.CGEventPost($.kCGHIDEventTap, $.CGEventCreateMouseEvent(null, $.kCGEventLeftMouseDown, p1, $.kCGMouseButtonLeft));
+        for (let i = 1; i <= 10; i++) {
+          const nx = ${from.x} + ((${to.x} - ${from.x}) * i) / 10;
+          const ny = ${from.y} + ((${to.y} - ${from.y}) * i) / 10;
+          $.CGEventPost($.kCGHIDEventTap, $.CGEventCreateMouseEvent(null, $.kCGEventLeftMouseDragged, $.CGPointMake(nx, ny), $.kCGMouseButtonLeft));
+          delay(0.012);
+        }
+        $.CGEventPost($.kCGHIDEventTap, $.CGEventCreateMouseEvent(null, $.kCGEventLeftMouseUp, p2, $.kCGMouseButtonLeft));
+      `;
+      await execFileAsync('osascript', ['-l', 'JavaScript', '-e', script]);
     } else if (action.type === 'type') {
       const escaped = action.text.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
       const script = `tell application "System Events" to keystroke "${escaped}"${
         action.submit ? '\ntell application "System Events" to key code 36' : ''
       }`;
+      await execFileAsync('osascript', ['-e', script]);
+    } else if (action.type === 'hotkey') {
+      const script = toMacAppleScriptHotkey(action.keys);
       await execFileAsync('osascript', ['-e', script]);
     } else if (action.type === 'scroll') {
       const pt = this.toPhysicalPoint(action.x, action.y, bounds);
@@ -505,6 +661,23 @@ export class InputController {
       if (action.double) args.push('--repeat', '2');
       args.push(btn);
       await execFileAsync('xdotool', args);
+    } else if (action.type === 'drag') {
+      const from = this.toPhysicalPoint(action.fromX, action.fromY, bounds);
+      const to = this.toPhysicalPoint(action.toX, action.toY, bounds);
+      this.lastAiTarget = to;
+      await execFileAsync('xdotool', [
+        'mousemove',
+        String(from.x),
+        String(from.y),
+        'mousedown',
+        '1',
+        'mousemove',
+        '--sync',
+        String(to.x),
+        String(to.y),
+        'mouseup',
+        '1',
+      ]);
     } else if (action.type === 'type') {
       await execFileAsync('xdotool', ['type', '--delay', '12', action.text]);
       if (action.submit) {

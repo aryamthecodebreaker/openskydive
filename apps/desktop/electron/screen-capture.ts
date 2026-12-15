@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { desktopCapturer, screen } from 'electron';
+import { desktopCapturer, screen, type Display } from 'electron';
 import type { ScreenBounds } from './input-controller.js';
 
 export interface CapturedFrame {
@@ -8,6 +8,7 @@ export interface CapturedFrame {
   width: number;
   height: number;
   bounds: ScreenBounds;
+  displayId: string;
   hash: string;
   changed: boolean;
   capturedAt: number;
@@ -16,19 +17,36 @@ export interface CapturedFrame {
 export class ScreenCaptureEngine {
   private lastHash = '';
 
+  public getActiveDisplay(): Display {
+    try {
+      const cursor = screen.getCursorScreenPoint();
+      return screen.getDisplayNearestPoint(cursor);
+    } catch {
+      return screen.getPrimaryDisplay();
+    }
+  }
+
   public getPrimaryBounds(): ScreenBounds {
-    const primary = screen.getPrimaryDisplay();
+    const display = this.getActiveDisplay();
     return {
-      x: primary.bounds.x,
-      y: primary.bounds.y,
-      width: primary.bounds.width,
-      height: primary.bounds.height,
-      scaleFactor: primary.scaleFactor || 1,
+      x: display.bounds.x,
+      y: display.bounds.y,
+      width: display.bounds.width,
+      height: display.bounds.height,
+      scaleFactor: display.scaleFactor || 1,
     };
   }
 
   public async capturePrimary(maxWidth = 1024, quality = 68): Promise<CapturedFrame> {
-    const bounds = this.getPrimaryBounds();
+    const display = this.getActiveDisplay();
+    const bounds: ScreenBounds = {
+      x: display.bounds.x,
+      y: display.bounds.y,
+      width: display.bounds.width,
+      height: display.bounds.height,
+      scaleFactor: display.scaleFactor || 1,
+    };
+
     const aspect = bounds.height / Math.max(1, bounds.width);
     const targetWidth = Math.min(bounds.width, maxWidth);
     const targetHeight = Math.max(1, Math.round(targetWidth * aspect));
@@ -39,12 +57,15 @@ export class ScreenCaptureEngine {
       fetchWindowIcons: false,
     });
 
-    const primarySource = sources[0];
-    if (!primarySource) {
-      throw new Error('Unable to access primary display. Check Screen Recording permissions.');
+    const targetDisplayId = String(display.id);
+    const matched =
+      sources.find((s) => s.display_id === targetDisplayId) ?? sources[0];
+
+    if (!matched) {
+      throw new Error('Unable to access display. Check Screen Recording permissions.');
     }
 
-    const jpegBuf = primarySource.thumbnail.toJPEG(quality);
+    const jpegBuf = matched.thumbnail.toJPEG(quality);
     const hash = crypto.createHash('sha1').update(jpegBuf).digest('hex');
     const changed = hash !== this.lastHash;
     this.lastHash = hash;
@@ -55,6 +76,7 @@ export class ScreenCaptureEngine {
       width: targetWidth,
       height: targetHeight,
       bounds,
+      displayId: targetDisplayId,
       hash,
       changed,
       capturedAt: Date.now(),

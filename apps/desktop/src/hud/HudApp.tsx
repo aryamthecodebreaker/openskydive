@@ -2,9 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
   Check,
+  ChevronDown,
+  ChevronUp,
   Eraser,
   Eye,
   GripVertical,
+  Layers,
   Mic,
   MicOff,
   MousePointerClick,
@@ -26,6 +29,7 @@ const PROVIDER_LABELS: Record<ProviderId, string> = {
 export function HudApp() {
   const [snap, setSnap] = useState<SessionSnapshot | null>(null);
   const [prompt, setPrompt] = useState('');
+  const [showSteps, setShowSteps] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -100,6 +104,60 @@ export function HudApp() {
 
   return (
     <div className="hud-shell">
+      {showSteps && snap && snap.steps.length > 0 && (
+        <div
+          className="no-drag"
+          style={{
+            width: '100%',
+            maxWidth: 640,
+            maxHeight: 118,
+            overflowY: 'auto',
+            background: 'rgba(11, 15, 23, 0.94)',
+            border: '1px solid rgba(255,255,255,0.1)',
+            borderRadius: 14,
+            padding: '8px 12px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 6,
+            backdropFilter: 'blur(20px)',
+          }}
+        >
+          {snap.steps.slice(-5).map((step, i) => (
+            <div
+              key={step.id}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+                fontSize: 11.5,
+                color: '#cbd5e1',
+              }}
+            >
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <strong style={{ color: '#7dd3fc', marginRight: 6 }}>{i + 1}.</strong>
+                {step.thought || step.action?.type || 'Step'}
+              </span>
+              <span
+                style={{
+                  fontFamily: 'JetBrains Mono, monospace',
+                  fontSize: 10.5,
+                  color:
+                    step.status === 'executed'
+                      ? '#34d399'
+                      : step.status === 'rejected' || step.status === 'failed'
+                        ? '#fb7185'
+                        : '#fbbf24',
+                  flexShrink: 0,
+                }}
+              >
+                {step.status}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
       {snap?.pendingApproval && (
         <div className="approval-card no-drag">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
@@ -166,6 +224,16 @@ export function HudApp() {
           </div>
           <div className="hud-meta" style={{ flexShrink: 0 }}>
             {snap?.latencyMs ? <span>{snap.latencyMs}ms</span> : null}
+            {snap && snap.steps.length > 0 && (
+              <button
+                className="icon-btn"
+                style={{ height: 24, minWidth: 24, padding: '0 7px', fontSize: 11 }}
+                onClick={() => setShowSteps((v) => !v)}
+              >
+                {showSteps ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
+                {snap.steps.length}
+              </button>
+            )}
             {snap && snap.overlays.length > 0 && (
               <button
                 className="icon-btn"
@@ -268,6 +336,15 @@ export function HudApp() {
             <ArrowUp size={16} />
           </button>
         )}
+
+        <button
+          type="button"
+          className="icon-btn no-drag"
+          onClick={() => void window.skydive.runOverlayDemo()}
+          title="Test click-through screen overlays (no API key needed)"
+        >
+          <Layers size={15} />
+        </button>
 
         <button
           type="button"

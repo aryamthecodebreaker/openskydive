@@ -1,16 +1,20 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type {
   AppConfig,
+  ProviderConfig,
   ProviderId,
   SessionMode,
   SessionSnapshot,
 } from '@openskydive/shared';
+import type { ConnectionTestResult } from './providers/health.js';
 
 export interface OpenSkydiveBridge {
   getSnapshot: () => Promise<SessionSnapshot>;
   getConfig: () => Promise<AppConfig>;
   saveConfig: (cfg: AppConfig) => Promise<AppConfig>;
+  testConnection: (cfg: ProviderConfig) => Promise<ConnectionTestResult>;
   submitPrompt: (prompt: string) => Promise<void>;
+  runOverlayDemo: () => Promise<void>;
   setMode: (mode: SessionMode) => Promise<void>;
   setProvider: (provider: ProviderId) => Promise<void>;
   stopSession: (reason?: string) => Promise<void>;
@@ -18,6 +22,7 @@ export interface OpenSkydiveBridge {
   resolveApproval: (approvalId: string, approved: boolean) => Promise<void>;
   openSettings: () => Promise<void>;
   closeSettings: () => Promise<void>;
+  openExternal: (url: string) => Promise<void>;
   setMicState: (active: boolean, interimTranscript?: string) => Promise<void>;
   sendAudioChunk: (pcm16Base64: string) => Promise<void>;
   notifyEscapeTap: () => Promise<void>;
@@ -29,7 +34,9 @@ const api: OpenSkydiveBridge = {
   getSnapshot: () => ipcRenderer.invoke('skydive:get-snapshot'),
   getConfig: () => ipcRenderer.invoke('skydive:get-config'),
   saveConfig: (cfg) => ipcRenderer.invoke('skydive:save-config', cfg),
+  testConnection: (cfg) => ipcRenderer.invoke('skydive:test-connection', cfg),
   submitPrompt: (prompt) => ipcRenderer.invoke('skydive:submit-prompt', prompt),
+  runOverlayDemo: () => ipcRenderer.invoke('skydive:run-overlay-demo'),
   setMode: (mode) => ipcRenderer.invoke('skydive:set-mode', mode),
   setProvider: (provider) => ipcRenderer.invoke('skydive:set-provider', provider),
   stopSession: (reason) => ipcRenderer.invoke('skydive:stop', reason),
@@ -38,6 +45,7 @@ const api: OpenSkydiveBridge = {
     ipcRenderer.invoke('skydive:resolve-approval', approvalId, approved),
   openSettings: () => ipcRenderer.invoke('skydive:open-settings'),
   closeSettings: () => ipcRenderer.invoke('skydive:close-settings'),
+  openExternal: (url) => ipcRenderer.invoke('skydive:open-external', url),
   setMicState: (active, interimTranscript) =>
     ipcRenderer.invoke('skydive:set-mic-state', active, interimTranscript),
   sendAudioChunk: (pcm16Base64) => ipcRenderer.invoke('skydive:send-audio-chunk', pcm16Base64),

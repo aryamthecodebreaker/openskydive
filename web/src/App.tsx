@@ -1,17 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowUpRight,
   Check,
   Code2,
   Copy,
-  Cpu,
-  Eye,
   Github,
-  Layers,
-  Mic,
-  Monitor,
-  Shield,
   Terminal,
-  Zap,
 } from 'lucide-react';
 import { DesktopSimulator } from './components/DesktopSimulator';
 import { SafetyLab } from './components/SafetyLab';
@@ -36,6 +30,33 @@ const INSTALL_PREVIEW = {
 # 3. Builds desktop app (macOS Quartz CoreGraphics / Linux xdotool)
 # 4. Runs openskydive doctor to confirm permissions & hardware profile`,
 };
+
+const PIPELINE_STAGES = [
+  {
+    step: 'Capture',
+    title: 'Active-display diff frames',
+    body: 'Captures the monitor under your cursor at 1024px JPEG (~45 KB), SHA-1 hashes frame deltas, and idles at ~0% CPU when nothing changes.',
+    file: 'apps/desktop/electron/screen-capture.ts',
+  },
+  {
+    step: 'Reason',
+    title: 'Live WebSocket or BYOK vision',
+    body: 'Streams PCM16 mic audio + frames over Gemini Live WebSocket, or runs single-step structured JSON vision turns on OpenAI, Claude, or local Ollama.',
+    file: 'apps/desktop/electron/providers/gemini-provider.ts',
+  },
+  {
+    step: 'Guard',
+    title: 'Deterministic local gate',
+    body: 'Enforces Guide Mode lock, blocks destructive/outbound/payment commands for confirmation, and monitors physical mouse displacement for Mouse Escape.',
+    file: 'packages/shared/src/safety.ts',
+  },
+  {
+    step: 'Act',
+    title: 'Zero-compile OS input bridge',
+    body: 'Persistent Win32 user32.dll SendInput Unicode + Per-Monitor DPI-v2 on Windows, Quartz CoreGraphics on macOS, and xdotool on Linux.',
+    file: 'apps/desktop/electron/input-controller.ts',
+  },
+];
 
 export function App() {
   const defaultOs = useMemo<'windows' | 'unix'>(() => {
@@ -85,10 +106,10 @@ export function App() {
           </a>
 
           <nav className="nav-links" aria-label="Primary">
-            <a href="#simulator">Live Simulator</a>
-            <a href="#safety">Safety Controls</a>
-            <a href="#providers">Providers &amp; Specs</a>
-            <a href="#install">Install</a>
+            <a href="#simulator">Simulator</a>
+            <a href="#pipeline">Pipeline</a>
+            <a href="#safety">Safety</a>
+            <a href="#providers">Providers</a>
           </nav>
 
           <div className="header-actions">
@@ -110,20 +131,15 @@ export function App() {
         <section className="hero">
           <div className="container">
             <div className="hero-top">
-              <div className="eyebrow">
-                <span className="eyebrow-dot" />
-                <span>MIT Open Source · Windows, macOS &amp; Linux · Zero subscription lock-in</span>
-              </div>
-
               <h1 className="hero-title">
                 Use your computer at the{' '}
                 <span className="serif-accent">speed of thought.</span>
               </h1>
 
               <p className="hero-sub">
-                The open-source alternative to OpenAI Skydive. Speak or type naturally — OpenSkydive
-                sees your screen, overlays live visual guides, or controls any desktop app with your
-                own Gemini, OpenAI, Claude, or local Ollama model.
+                The open-source alternative to OpenAI Skydive for Windows, macOS, and Linux. Speak
+                or type naturally — OpenSkydive projects live visual guides over any app or controls
+                the cursor directly with your own Gemini, OpenAI, Claude, or local Ollama model.
               </p>
 
               {/* OS-aware one-line installer */}
@@ -187,63 +203,51 @@ export function App() {
 
                 <div className="install-meta">
                   <span>
-                    Then run <code className="mono" style={{ color: '#e2e8f0' }}>openskydive setup</code>{' '}
-                    &amp; <code className="mono" style={{ color: '#e2e8f0' }}>openskydive</code>
+                    Then run <code className="mono" style={{ color: '#e2e8f0' }}>openskydive config</code>{' '}
+                    and <code className="mono" style={{ color: '#e2e8f0' }}>openskydive</code>
                   </span>
-                  <span>Zero C++ build tools required · Works on 8 GB+ laptops</span>
+                  <span>MIT license · Zero C++ build tools · Works on 8 GB+ laptops</span>
                 </div>
               </div>
             </div>
 
-            {/* Signature centerpiece: real interactive desktop simulator */}
+            {/* Signature centerpiece: interactive live desktop simulator */}
             <DesktopSimulator />
           </div>
         </section>
 
-        {/* Core Capabilities */}
-        <section className="section">
+        {/* Architectural Pipeline (hairline-divided editorial rail, zero generic cards) */}
+        <section className="section" id="pipeline">
           <div className="container">
             <div className="section-head">
-              <div className="section-kicker">Architecture</div>
-              <h2 className="section-title">Everything Skydive promised — open, auditable, and on Windows today.</h2>
+              <h2 className="section-title">
+                Auditable from screen frame to native OS click — on Windows today.
+              </h2>
               <p className="section-desc">
-                Built with Electron for pixel-crisp transparent click-through overlays, paired with a
-                zero-compile native OS input bridge so installation takes seconds instead of wrestling
-                with C++ toolchains.
+                Every stage is plain TypeScript you can read in minutes. No opaque cloud proxy, no
+                brittle native C++ node-gyp builds, and no platform waitlist.
               </p>
             </div>
 
-            <div className="grid-3">
-              <article className="card">
-                <Eye size={20} color="#059669" />
-                <h3 className="card-title">Guide Mode &amp; Control Mode</h3>
-                <p className="card-text">
-                  Need a software tutor instead of a robot taking your mouse? Flip to Guide Mode to
-                  project numbered boxes, curved arrows, and callout cards straight onto any app
-                  while keeping OS input completely locked off.
-                </p>
-              </article>
-
-              <article className="card">
-                <Mic size={20} color="#0284c7" />
-                <h3 className="card-title">Seamless Voice + Text Barge-In</h3>
-                <p className="card-text">
-                  Speak naturally or type mid-task. Submitting a new thought immediately aborts the
-                  current turn and steers to your updated direction — plus native Gemini Live
-                  bidirectional WebSocket streaming when mic is active.
-                </p>
-              </article>
-
-              <article className="card">
-                <Monitor size={20} color="#0b0f17" />
-                <h3 className="card-title">Per-Monitor DPI-v2 Windows Engine</h3>
-                <p className="card-text">
-                  Uses a persistent inline C# <span className="mono">user32.dll</span> bridge with{' '}
-                  <span className="mono">SetProcessDpiAwarenessContext(-4)</span> on Windows, Quartz
-                  CoreGraphics on macOS, and <span className="mono">xdotool</span> on Linux for exact
-                  coordinates at 125%, 150%, and 200% scaling.
-                </p>
-              </article>
+            <div className="pipeline-rail">
+              {PIPELINE_STAGES.map((stage, i) => (
+                <article key={stage.step} className="pipeline-stage">
+                  <span className="stage-index mono tabular">
+                    0{i + 1} · {stage.step}
+                  </span>
+                  <h3 className="stage-title">{stage.title}</h3>
+                  <p className="stage-body">{stage.body}</p>
+                  <a
+                    href={`${REPO_URL}/blob/main/${stage.file}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="stage-link mono"
+                  >
+                    <span>{stage.file.split('/').slice(-1)[0]}</span>
+                    <ArrowUpRight size={13} />
+                  </a>
+                </article>
+              ))}
             </div>
           </div>
         </section>
@@ -252,41 +256,38 @@ export function App() {
         <section className="section" id="safety">
           <div className="container">
             <div className="section-head">
-              <div className="section-kicker">Human-First Safety</div>
               <h2 className="section-title">You always keep your hand on the wheel.</h2>
               <p className="section-desc">
-                Safety guardrails are enforced in deterministic TypeScript before any OS event fires —
-                never left to prompt wishes alone. Test both live mechanisms right below.
+                Guardrails live in deterministic local code before any mouse or keyboard event
+                reaches your OS. Test both override mechanisms live right here.
               </p>
             </div>
 
             <SafetyLab />
 
-            <div className="grid-3" style={{ marginTop: 20 }}>
-              <div className="card">
-                <Shield size={18} color="#d97706" />
-                <h3 className="card-title">Mouse Escape</h3>
-                <p className="card-text">
-                  While Control Mode is active, OpenSkydive compares real cursor coordinates against
-                  the AI&apos;s expected position. Nudge your physical mouse past 32px and control
-                  returns to you instantly.
+            <div className="telemetry-ledger">
+              <div className="ledger-item">
+                <span className="ledger-metric mono tabular">32 px</span>
+                <span className="ledger-label">Mouse Escape threshold</span>
+                <p className="ledger-desc">
+                  Nudge your physical mouse past 32px while Control Mode is acting and OpenSkydive
+                  immediately aborts its queue and yields control back to you.
                 </p>
               </div>
-              <div className="card">
-                <Zap size={18} color="#0284c7" />
-                <h3 className="card-title">Adaptive Frame Diffing</h3>
-                <p className="card-text">
-                  Captures primary display frames at 1024px JPEG (~45 KB), hashes pixel changes, and
-                  sleeps at ~0% idle CPU so thin-and-light laptops stay cool and quiet.
+              <div className="ledger-item">
+                <span className="ledger-metric mono tabular">450 ms</span>
+                <span className="ledger-label">Global Double-Tap Esc window</span>
+                <p className="ledger-desc">
+                  Single Escape works normally inside your editor or games. Two quick taps halt the
+                  active session and wipe every screen annotation.
                 </p>
               </div>
-              <div className="card">
-                <Layers size={18} color="#059669" />
-                <h3 className="card-title">Local-Only Config &amp; Keys</h3>
-                <p className="card-text">
-                  API keys live in <span className="mono">~/.openskydive/config.json</span> (mode{' '}
-                  <span className="mono">0600</span>) or environment variables. Zero telemetry, zero
-                  proxy servers, 100% MIT source.
+              <div className="ledger-item">
+                <span className="ledger-metric mono tabular">0600</span>
+                <span className="ledger-label">Local-only key storage</span>
+                <p className="ledger-desc">
+                  BYOK keys stay in <span className="mono">~/.openskydive/config.json</span> or
+                  environment variables with zero telemetry or middleman servers.
                 </p>
               </div>
             </div>
@@ -297,12 +298,12 @@ export function App() {
         <section className="section" id="providers">
           <div className="container">
             <div className="section-head">
-              <div className="section-kicker">BYOK &amp; Everyday Hardware</div>
-              <h2 className="section-title">Runs on an 8th-gen Intel ultrabook — or a local GPU rig.</h2>
+              <h2 className="section-title">
+                Runs on an 8th-gen Intel ultrabook — or a local GPU rig.
+              </h2>
               <p className="section-desc">
-                Whether you&apos;re on a 16 GB Windows laptop with integrated graphics or a 64 GB
-                workstation running local Ollama vision models, pick the provider that fits your
-                speed and privacy budget.
+                Use sub-second cloud vision with under 95 MB of local RAM on everyday laptops, or
+                point directly at Ollama on localhost for completely offline desktop control.
               </p>
             </div>
 
@@ -312,9 +313,9 @@ export function App() {
                   <tr>
                     <th>Provider</th>
                     <th>Transport</th>
-                    <th>Recommended Model</th>
-                    <th>Local RAM Footprint</th>
-                    <th>Best For</th>
+                    <th>Default Model</th>
+                    <th>Local RAM</th>
+                    <th>Best Fit</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -322,52 +323,80 @@ export function App() {
                     <td><strong>Google Gemini</strong></td>
                     <td className="mono">Live WebSocket + REST</td>
                     <td className="mono">gemini-2.5-flash</td>
-                    <td className="mono">&lt; 95 MB</td>
-                    <td>Fastest voice + live screen streaming on any laptop</td>
+                    <td className="mono tabular">&lt; 95 MB</td>
+                    <td>Lowest latency live voice + screen streaming on any laptop</td>
                   </tr>
                   <tr>
                     <td><strong>OpenAI / Compatible</strong></td>
                     <td className="mono">Vision JSON API</td>
                     <td className="mono">gpt-4.1 / OpenRouter</td>
-                    <td className="mono">&lt; 95 MB</td>
-                    <td>Drop-in OpenAI, OpenRouter, Groq, or vLLM endpoints</td>
+                    <td className="mono tabular">&lt; 95 MB</td>
+                    <td>Drop-in OpenAI, OpenRouter, Groq, or self-hosted vLLM</td>
                   </tr>
                   <tr>
                     <td><strong>Anthropic Claude</strong></td>
                     <td className="mono">Messages Vision API</td>
                     <td className="mono">claude-sonnet-4</td>
-                    <td className="mono">&lt; 95 MB</td>
-                    <td>Complex multi-step UI reasoning &amp; precision clicks</td>
+                    <td className="mono tabular">&lt; 95 MB</td>
+                    <td>Multi-step UI reasoning and dense interface precision</td>
                   </tr>
                   <tr>
                     <td><strong>Ollama (100% Local)</strong></td>
                     <td className="mono">127.0.0.1:11434</td>
                     <td className="mono">qwen2.5vl:3b / 7b</td>
-                    <td className="mono">~2.5 GB (3B) / 6 GB (7B)</td>
-                    <td>Fully offline, zero-cloud privacy on 16 GB+ machines</td>
+                    <td className="mono tabular">~2.5 GB / 6 GB</td>
+                    <td>Zero-cloud private desktop automation on 16 GB+ machines</td>
                   </tr>
                 </tbody>
               </table>
             </div>
 
-            <div className="card card-dark" style={{ marginTop: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 18 }}>
-              <div style={{ maxWidth: 640 }}>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#38bdf8', fontSize: 12.5, fontWeight: 700, marginBottom: 6 }}>
-                  <Cpu size={15} /> BUILT-IN HARDWARE DIAGNOSTICS
-                </div>
-                <h3 style={{ fontSize: 20, fontWeight: 700, marginBottom: 6 }}>
-                  Run <code className="mono" style={{ color: '#7dd3fc' }}>openskydive doctor</code> anytime
+            <div className="doctor-showcase">
+              <div>
+                <h3 style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.025em', marginBottom: 10 }}>
+                  Verify your machine in one command
                 </h3>
-                <p className="card-text">
-                  Inspects your CPU threads, total RAM, Electron runtime, Windows DPI-v2 / macOS
-                  Quartz / Linux xdotool bridge, and suggests the right local or cloud model for your
-                  exact machine.
+                <p style={{ fontSize: 14.5, lineHeight: 1.65, color: '#94a3b8', marginBottom: 18 }}>
+                  <code className="mono" style={{ color: '#7dd3fc' }}>openskydive doctor</code>{' '}
+                  inspects your CPU, RAM, Electron build, and runs a live probe against the native
+                  Windows DPI-v2 / macOS Quartz / Linux xdotool bridge before your first session.
                 </p>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  <a
+                    href={REPO_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn"
+                    style={{ background: '#38bdf8', color: '#061019' }}
+                  >
+                    <Github size={15} />
+                    <span>Star on GitHub</span>
+                  </a>
+                  <a
+                    href={`${REPO_URL}/issues/new`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn"
+                    style={{
+                      background: 'rgba(255,255,255,0.08)',
+                      color: '#f8fafc',
+                      borderColor: 'rgba(255,255,255,0.16)',
+                    }}
+                  >
+                    <span>Report an Issue</span>
+                  </a>
+                </div>
               </div>
-              <a href={REPO_URL} target="_blank" rel="noreferrer" className="btn" style={{ background: '#38bdf8', color: '#061019' }}>
-                <Github size={15} />
-                <span>Star &amp; Fork on GitHub</span>
-              </a>
+
+              <pre className="doctor-pre mono tabular">{`$ openskydive doctor
+
+Platform:   win32 (x64) — Windows 11
+CPU:        Intel Core i5-8350U (8 threads)
+RAM:        15.8 GB
+Local recs: qwen2.5vl:3b or Gemini 2.5 Flash (<95 MB RAM)
+App build:  OK
+Input OS:   Windows User32 DPI-v2 bridge (OK — live cursor)
+Providers:  Gemini | OpenAI | Anthropic | Ollama`}</pre>
             </div>
           </div>
         </section>
@@ -376,8 +405,8 @@ export function App() {
       <footer className="site-footer">
         <div className="container footer-inner">
           <div>
-            <strong>OpenSkydive</strong> — Independent open-source project under MIT License. Not
-            affiliated with OpenAI.
+            <strong>OpenSkydive</strong> — Independent MIT open-source project. Not affiliated with
+            OpenAI.
           </div>
           <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
             <a href={REPO_URL} target="_blank" rel="noreferrer">GitHub Repository</a>

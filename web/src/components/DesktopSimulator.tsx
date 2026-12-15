@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowUp,
   Check,
   Eye,
   Hand,
@@ -53,7 +54,7 @@ const SCENARIOS: Scenario[] = [
         click: true,
       },
       {
-        caption: 'Clicking Export Asset — ready in ~/Exports',
+        caption: 'Clicking Export Asset — saved to ~/Exports',
         target: 'export-btn',
         tag: 'Export Asset',
         step: 3,
@@ -77,7 +78,7 @@ const SCENARIOS: Scenario[] = [
         cursor: { x: 48, y: 34 },
       },
       {
-        caption: 'Paused before sending outbound email — awaiting your approval',
+        caption: 'Paused before outbound send — awaiting your approval',
         target: 'send-email',
         tag: 'Send email (Guarded)',
         step: 2,
@@ -89,7 +90,7 @@ const SCENARIOS: Scenario[] = [
   {
     id: 'guide-shortcuts',
     label: 'Guide me through DPI',
-    prompt: 'Show me where to enable Per-Monitor DPI scaling without clicking',
+    prompt: 'Show me where Per-Monitor DPI scaling lives without clicking',
     steps: [
       {
         caption: 'Placed visual callouts — zero mouse movement in Guide Mode',
@@ -102,25 +103,61 @@ const SCENARIOS: Scenario[] = [
   },
 ];
 
+const RISKY_PROMPT_RE = /\b(rm\s+-rf|delete|remove|format|send|email|publish|pay|checkout|buy|sudo|password)\b/i;
+
 export function DesktopSimulator() {
-  const [scenarioId, setScenarioId] = useState<string>('export');
+  const [scenario, setScenario] = useState<Scenario>(SCENARIOS[0]);
   const [mode, setMode] = useState<SimMode>('control');
   const [stepIdx, setStepIdx] = useState(0);
   const [status, setStatus] = useState<'running' | 'guiding' | 'paused_human' | 'approval' | 'done'>('running');
   const [rippleKey, setRippleKey] = useState(0);
   const [humanTakeoverMs, setHumanTakeoverMs] = useState<number | null>(null);
+  const [customInput, setCustomInput] = useState('');
   const lastMoveRef = useRef<{ x: number; y: number } | null>(null);
 
-  const scenario = SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0];
   const currentStep = scenario.steps[Math.min(stepIdx, scenario.steps.length - 1)];
 
-  const restart = (nextScenarioId = scenarioId, nextMode = mode) => {
-    setScenarioId(nextScenarioId);
+  const restart = (nextScenario: Scenario = scenario, nextMode: SimMode = mode) => {
+    setScenario(nextScenario);
     setMode(nextMode);
     setStepIdx(0);
     setHumanTakeoverMs(null);
     lastMoveRef.current = null;
     setStatus(nextMode === 'guide' ? 'guiding' : 'running');
+  };
+
+  const handleCustomPrompt = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = customInput.trim();
+    if (!trimmed) return;
+    setCustomInput('');
+
+    const risky = RISKY_PROMPT_RE.test(trimmed);
+    const wantsGuide = /\b(guide|show|where|explain|annotate)\b/i.test(trimmed) || mode === 'guide';
+
+    const dynamicScenario: Scenario = {
+      id: `custom-${Date.now()}`,
+      label: 'Custom',
+      prompt: trimmed,
+      requiresApproval: risky && !wantsGuide,
+      approvalReason: risky ? `Sensitive instruction flagged locally: "${trimmed}"` : undefined,
+      steps: [
+        {
+          caption: wantsGuide
+            ? `Guide overlay placed for: "${trimmed}"`
+            : risky
+              ? `Safety gate paused before executing: "${trimmed}"`
+              : `Executing: "${trimmed}"`,
+          target: risky ? 'send-email' : wantsGuide ? 'dpi-card' : 'release-card',
+          tag: risky ? 'Approval required' : wantsGuide ? 'Visual guide' : 'Target matched',
+          step: 1,
+          cursor: { x: risky ? 64 : 48, y: risky ? 58 : 34 },
+          click: !wantsGuide,
+        },
+      ],
+    };
+
+    restart(dynamicScenario, wantsGuide ? 'guide' : 'control');
   };
 
   useEffect(() => {
@@ -145,7 +182,7 @@ export function DesktopSimulator() {
       } else {
         setStatus('done');
       }
-    }, 1550);
+    }, 1500);
 
     return () => window.clearTimeout(timer);
   }, [mode, status, stepIdx, scenario, currentStep.click]);
@@ -162,8 +199,7 @@ export function DesktopSimulator() {
     const cur = { x: e.clientX, y: e.clientY };
     lastMoveRef.current = cur;
     if (!prev) return;
-    const dist = Math.hypot(cur.x - prev.x, cur.y - prev.y);
-    if (dist > 14) {
+    if (Math.hypot(cur.x - prev.x, cur.y - prev.y) > 14) {
       triggerMouseEscape();
     }
   };
@@ -231,9 +267,9 @@ export function DesktopSimulator() {
               key={sc.id}
               type="button"
               role="tab"
-              aria-selected={sc.id === scenarioId}
-              className={`scenario-pill ${sc.id === scenarioId ? 'active' : ''}`}
-              onClick={() => restart(sc.id, sc.id === 'guide-shortcuts' ? 'guide' : mode)}
+              aria-selected={sc.id === scenario.id}
+              className={`scenario-pill ${sc.id === scenario.id ? 'active' : ''}`}
+              onClick={() => restart(sc, sc.id === 'guide-shortcuts' ? 'guide' : mode)}
             >
               {sc.label}
             </button>
@@ -241,13 +277,13 @@ export function DesktopSimulator() {
         </div>
 
         <div className="sim-hint">
-          <Hand size={14} color="#d97706" />
+          <Hand size={14} color="#b45309" />
           <span>
             {mode === 'control' && status === 'running'
-              ? 'Move your mouse (or tap) inside the desktop below to test Mouse Escape'
+              ? 'Move your mouse (or tap) inside the desktop to trigger Mouse Escape'
               : mode === 'guide'
-                ? 'Guide Mode draws click-through overlays without touching your cursor'
-                : 'Try switching scenarios or toggling Guide / Control mode'}
+                ? 'Guide Mode overlays arrows and boxes with OS input locked off'
+                : 'Type any prompt below or switch scenarios to test the safety gate'}
           </span>
         </div>
       </div>
@@ -277,11 +313,11 @@ export function DesktopSimulator() {
                 textOverflow: 'ellipsis',
               }}
             >
-              Desktop Preview <span className="hide-xs">· Windows 11 / macOS / Linux</span>
+              <span className="hide-xs">Interactive </span>Desktop <span className="hide-xs">· Windows 11 / macOS / Linux</span>
             </span>
           </div>
           <div
-            className="mono"
+            className="mono tabular"
             style={{
               fontSize: 11,
               flexShrink: 0,
@@ -308,19 +344,19 @@ export function DesktopSimulator() {
             <div className={`mock-layer selected ${ringClass('hero-layer')}`}>
               {renderTag('hero-layer')}
               <span>Hero Card</span>
-              <span className="mono" style={{ fontSize: 10.5 }}>2x</span>
+              <span className="mono tabular" style={{ fontSize: 10.5 }}>2x</span>
             </div>
             <div className="mock-layer">HUD Overlay Spec</div>
             <div className="mock-layer">Safety Callout</div>
-            <div className="mock-label" style={{ marginTop: 12 }}>Quick Status</div>
+            <div className="mock-label" style={{ marginTop: 12 }}>Overhead</div>
             <div className="mock-layer" style={{ fontSize: 11.5, color: '#94a3b8' }}>
-              <span>RAM Budget</span>
-              <span className="mono" style={{ color: '#34d399' }}>84 MB</span>
+              <span>Cloud Mode RAM</span>
+              <span className="mono tabular" style={{ color: '#34d399' }}>84 MB</span>
             </div>
           </aside>
 
           <div className="mock-center">
-            <div className={`mock-card ${ringClass('release-card')}`}>
+            <div className={`mock-panel ${ringClass('release-card')}`}>
               {renderTag('release-card')}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 8 }}>
                 <span className="mono" style={{ fontSize: 11.5, color: '#7dd3fc' }}>
@@ -350,7 +386,7 @@ export function DesktopSimulator() {
             </div>
 
             <div
-              className={`mock-card ${ringClass('dpi-card')}`}
+              className={`mock-panel ${ringClass('dpi-card')}`}
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -360,7 +396,7 @@ export function DesktopSimulator() {
               }}
             >
               {renderTag('dpi-card')}
-              <div style={{ flex: 1, minWidth: 200 }}>
+              <div style={{ flex: 1, minWidth: 190 }}>
                 <div style={{ fontSize: 13.5, fontWeight: 600 }}>Per-Monitor DPI-v2 Precision</div>
                 <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>
                   Normalized 0..1000 coordinates stay exact at 100%, 125%, 150%, and 200% scaling.
@@ -437,7 +473,7 @@ export function DesktopSimulator() {
           </div>
         )}
 
-        {/* Simulated OpenSkydive Floating HUD */}
+        {/* Simulated OpenSkydive Floating HUD (interactive prompt + mode switch) */}
         <div
           className="sim-hud-dock"
           onClick={(e) => e.stopPropagation()}
@@ -497,6 +533,7 @@ export function DesktopSimulator() {
                 justifyContent: 'space-between',
                 gap: 10,
                 fontSize: 12.5,
+                flexWrap: 'wrap',
               }}
             >
               <span style={{ color: '#fde68a' }}>
@@ -513,28 +550,35 @@ export function DesktopSimulator() {
             </div>
           )}
 
-          <div className="sim-hud-pill">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0, flex: 1 }}>
-              <Sparkles size={15} color={mode === 'guide' ? '#34d399' : '#38bdf8'} style={{ flexShrink: 0 }} />
-              <span
-                style={{
-                  fontSize: 13,
-                  color: '#e2e8f0',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}
-              >
-                {status === 'done' ? `Completed: ${scenario.prompt}` : currentStep.caption}
-              </span>
-            </div>
+          <div
+            style={{
+              fontSize: 12,
+              color: '#cbd5e1',
+              padding: '0 6px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 7,
+            }}
+          >
+            <Sparkles size={13} color={mode === 'guide' ? '#34d399' : '#38bdf8'} style={{ flexShrink: 0 }} />
+            <span>{status === 'done' ? `Completed: ${scenario.prompt}` : currentStep.caption}</span>
+          </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          <form className="sim-hud-pill" onSubmit={handleCustomPrompt}>
+            <input
+              className="sim-hud-input"
+              value={customInput}
+              onChange={(e) => setCustomInput(e.target.value)}
+              aria-label="Try typing an instruction into the simulated OpenSkydive HUD"
+              placeholder='Try typing: "rm -rf logs", "send email", or "guide me"...'
+            />
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexShrink: 0 }}>
               <div className="sim-mode-toggle">
                 <button
                   type="button"
                   className={`sim-mode-btn ${mode === 'guide' ? 'active' : ''}`}
-                  onClick={() => restart(scenarioId, 'guide')}
+                  onClick={() => restart(scenario, 'guide')}
                 >
                   <Eye size={11} style={{ marginRight: 4, verticalAlign: -1 }} />
                   Guide
@@ -542,12 +586,29 @@ export function DesktopSimulator() {
                 <button
                   type="button"
                   className={`sim-mode-btn ${mode === 'control' ? 'active' : ''}`}
-                  onClick={() => restart(scenarioId, 'control')}
+                  onClick={() => restart(scenario, 'control')}
                 >
                   <MousePointerClick size={11} style={{ marginRight: 4, verticalAlign: -1 }} />
                   Control
                 </button>
               </div>
+              <button
+                type="submit"
+                aria-label="Run simulated instruction"
+                style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 9,
+                  border: 'none',
+                  background: '#38bdf8',
+                  color: '#061019',
+                  display: 'grid',
+                  placeItems: 'center',
+                  cursor: 'pointer',
+                }}
+              >
+                <ArrowUp size={14} />
+              </button>
               <button
                 type="button"
                 aria-label="Replay scenario"
@@ -567,7 +628,7 @@ export function DesktopSimulator() {
                 <RotateCcw size={13} />
               </button>
             </div>
-          </div>
+          </form>
         </div>
       </div>
     </div>

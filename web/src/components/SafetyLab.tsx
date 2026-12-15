@@ -20,7 +20,7 @@ const TEST_PRESETS = [
 export function SafetyLab() {
   const [escArmed, setEscArmed] = useState(true);
   const [escPressed, setEscPressed] = useState(false);
-  const [escMessage, setEscMessage] = useState('Armed — tap Esc twice quickly (keyboard or button)');
+  const [escMessage, setEscMessage] = useState('Armed — tap Esc twice quickly (keyboard or keycap)');
   const lastTapRef = useRef<number>(0);
 
   const [sampleAction, setSampleAction] = useState('Click Send email button');
@@ -33,7 +33,7 @@ export function SafetyLab() {
     if (now - lastTapRef.current <= 450) {
       lastTapRef.current = 0;
       setEscArmed(false);
-      setEscMessage('KILL SWITCH TRIPPED — session aborted & overlays wiped.');
+      setEscMessage('Kill switch tripped — session aborted & screen overlays wiped.');
     } else {
       lastTapRef.current = now;
       if (escArmed) {
@@ -55,21 +55,21 @@ export function SafetyLab() {
   const matchedRule = SAFETY_RULES.find((r) => r.regex.test(sampleAction));
 
   return (
-    <div className="grid-2">
-      <div className="card">
+    <div className="lab-grid">
+      <div className="instrument-panel">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <h3 className="card-title">Live Double-Tap Esc Kill Switch</h3>
+          <h3 className="stage-title">Live Double-Tap Esc Kill Switch</h3>
           <span className={`verdict-pill ${escArmed ? 'verdict-safe' : 'verdict-review'}`}>
             {escArmed ? 'ARMED' : 'STOPPED'}
           </span>
         </div>
-        <p className="card-text">
+        <p className="stage-body">
           Single <span className="mono">Esc</span> passes through normally to your editor or game.
-          Double-tapping <span className="mono">Esc</span> within 450ms trips OpenSkydive globally.
-          Try it right now:
+          Double-tapping <span className="mono">Esc</span> within{' '}
+          <span className="mono tabular">450ms</span> aborts OpenSkydive globally. Try it right now:
         </p>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 6, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 4, flexWrap: 'wrap' }}>
           <button
             type="button"
             className={`keycap ${escPressed ? 'pressed' : ''}`}
@@ -88,7 +88,7 @@ export function SafetyLab() {
                 style={{ height: 32, padding: '0 12px', fontSize: 12, marginTop: 8 }}
                 onClick={() => {
                   setEscArmed(true);
-                  setEscMessage('Armed — tap Esc twice quickly (keyboard or button)');
+                  setEscMessage('Armed — tap Esc twice quickly (keyboard or keycap)');
                 }}
               >
                 Re-arm simulator
@@ -98,9 +98,9 @@ export function SafetyLab() {
         </div>
       </div>
 
-      <div className="card">
+      <div className="instrument-panel">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <h3 className="card-title">Deterministic Safety Classifier</h3>
+          <h3 className="stage-title">Deterministic Safety Classifier</h3>
           <span className={`verdict-pill ${matchedRule ? 'verdict-review' : 'verdict-safe'}`}>
             {matchedRule ? (
               <>
@@ -113,8 +113,9 @@ export function SafetyLab() {
             )}
           </span>
         </div>
-        <p className="card-text">
-          Before executing any click, text entry, or hotkey, <span className="mono">@openskydive/shared</span> screens the action locally without relying on the LLM alone:
+        <p className="stage-body">
+          Every click, text entry, and hotkey passes through{' '}
+          <span className="mono">packages/shared/src/safety.ts</span> locally before touching the OS:
         </p>
 
         <input
@@ -157,10 +158,9 @@ export function SafetyLab() {
 
         <div
           style={{
-            marginTop: 2,
             padding: '10px 12px',
             borderRadius: 10,
-            background: matchedRule ? 'rgba(217, 119, 6, 0.08)' : 'rgba(5, 150, 105, 0.08)',
+            background: matchedRule ? 'rgba(180, 83, 9, 0.08)' : 'rgba(5, 150, 105, 0.08)',
             fontSize: 13,
             color: matchedRule ? '#92400e' : '#065f46',
             display: 'flex',
