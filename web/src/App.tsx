@@ -379,8 +379,9 @@ export function App() {
             <strong>OpenSkydive</strong> — Independent open-source project under MIT License. Not
             affiliated with OpenAI.
           </div>
-          <div style={{ display: 'flex', gap: 18 }}>
+          <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
             <a href={REPO_URL} target="_blank" rel="noreferrer">GitHub Repository</a>
+            <a href={`${REPO_URL}/issues/new`} target="_blank" rel="noreferrer">Report an Error / Issue</a>
             <a href={`${PAGES_BASE}/install.ps1`} target="_blank" rel="noreferrer">install.ps1</a>
             <a href={`${PAGES_BASE}/install.sh`} target="_blank" rel="noreferrer">install.sh</a>
           </div>

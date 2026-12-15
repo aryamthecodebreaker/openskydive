@@ -70,6 +70,13 @@ pnpm --filter openskydive start
 
 ---
 
+## Reporting Bugs & Errors
+
+Found an issue or want to request a provider or OS feature? Open a ticket directly on GitHub:
+- **Issues & Bug Reports**: https://github.com/aryamthecodebreaker/openskydive/issues/new
+
+---
+
 ## License
 
 MIT © 2026 Aryam Goyal & OpenSkydive Contributors

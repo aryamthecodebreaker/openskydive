@@ -483,7 +483,7 @@ input {
 .anchored-tag {
   position: absolute;
   top: -13px;
-  right: 10px;
+  left: 8px;
   z-index: 28;
   background: rgba(8, 13, 21, 0.96);
   border: 1px solid #38bdf8;
@@ -954,10 +954,13 @@ input {
     justify-content: center;
   }
   .desktop-stage {
-    min-height: 430px;
+    min-height: 490px;
   }
   .mock-workspace {
-    min-height: 394px;
+    min-height: 452px;
+  }
+  .mock-center {
+    padding: 18px 16px 205px;
   }
   .sim-hud-pill {
     flex-wrap: wrap;
