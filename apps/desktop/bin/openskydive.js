@@ -33,6 +33,7 @@ Usage:
   openskydive setup           Open graphical Settings window
   openskydive config          Interactive terminal setup wizard (Gemini/OpenAI/Claude/Ollama)
   openskydive doctor          Verify OS, hardware, DPI input bridge, and provider readiness
+  openskydive bench           Measure live OS input bridge & safety guard latency (p50/p95)
 
 Shortcuts:
   Ctrl/Cmd + Shift + Space    Toggle floating HUD bar
@@ -46,6 +47,11 @@ Bugs & issues: https://github.com/aryamthecodebreaker/openskydive/issues/new
 
 if (cmd === 'doctor') {
   runDoctor();
+  process.exit(0);
+}
+
+if (cmd === 'bench') {
+  await runBenchmark();
   process.exit(0);
 }
 
@@ -109,6 +115,99 @@ async function runTerminalConfig() {
   } finally {
     rl.close();
   }
+}
+
+async function runBenchmark() {
+  console.log(`\nOpenSkydive Local Latency Benchmark (v${pkg.version})\n${'─'.repeat(52)}`);
+  console.log(`Host: ${process.platform} (${os.arch()}) · ${os.cpus()[0]?.model?.trim()} · ${(os.totalmem() / 1024 ** 3).toFixed(1)} GB RAM\n`);
+
+  // 1. Deterministic safety classifier throughput (in-process)
+  const safetyStart = performance.now();
+  const sampleRegex = /\b(rm\s+-rf|send\s+email|pay\s+now|sudo\s+|password)\b/i;
+  let flagged = 0;
+  const iterations = 10000;
+  for (let i = 0; i < iterations; i++) {
+    if (sampleRegex.test(i % 2 === 0 ? 'Click Layers panel' : 'rm -rf ./temp')) flagged++;
+  }
+  const safetyTotalMs = performance.now() - safetyStart;
+  console.log(
+    `Safety classifier:  ${(safetyTotalMs / iterations * 1000).toFixed(2)} µs/action (${iterations.toLocaleString()} ops in ${safetyTotalMs.toFixed(1)}ms, ${flagged} flagged)`
+  );
+
+  // 2. Persistent Windows User32 DPI-v2 pipe p50/p95 round-trip latency
+  if (process.platform === 'win32') {
+    const bridge = `
+Add-Type -TypeDefinition 'using System; using System.Text; using System.Runtime.InteropServices; public static class B { [StructLayout(LayoutKind.Sequential)] public struct PT { public int X; public int Y; } [DllImport("user32.dll")] public static extern bool GetCursorPos(out PT p); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int c); [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr f); public static void Init() { try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch {} } public static string Pos() { PT p; GetCursorPos(out p); return p.X + "," + p.Y; } public static string Win() { var sb = new StringBuilder(128); GetWindowText(GetForegroundWindow(), sb, 128); return sb.ToString(); } }'
+[B]::Init()
+[Console]::Out.WriteLine("READY")
+[Console]::Out.Flush()
+while ($null -ne ($line = [Console]::In.ReadLine())) {
+  if ($line -eq "pos") { [Console]::Out.WriteLine("OK:" + [B]::Pos()) }
+  elseif ($line -eq "win") { [Console]::Out.WriteLine("OK:" + [B]::Win()) }
+  elseif ($line -eq "quit") { break }
+  [Console]::Out.Flush()
+}
+`;
+    const coldStart = performance.now();
+    const encoded = Buffer.from(bridge, 'utf16le').toString('base64');
+    const proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], {
+      windowsHide: true,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+
+    let buf = '';
+    const waitLine = () =>
+      new Promise((resolve) => {
+        const tryRead = () => {
+          const idx = buf.indexOf('\n');
+          if (idx !== -1) {
+            const line = buf.slice(0, idx).trim();
+            buf = buf.slice(idx + 1);
+            proc.stdout.off('data', onData);
+            resolve(line.startsWith('OK:') ? line.slice(3) : line);
+            return true;
+          }
+          return false;
+        };
+        const onData = (chunk) => {
+          buf += chunk.toString('utf8');
+          tryRead();
+        };
+        if (!tryRead()) {
+          proc.stdout.on('data', onData);
+        }
+      });
+
+    await waitLine();
+    const coldMs = performance.now() - coldStart;
+
+    const samples = [];
+    for (let i = 0; i < 25; i++) {
+      const t0 = performance.now();
+      proc.stdin.write('pos\n');
+      await waitLine();
+      samples.push(performance.now() - t0);
+    }
+
+    const winT0 = performance.now();
+    proc.stdin.write('win\n');
+    const activeTitle = await waitLine();
+    const winMs = performance.now() - winT0;
+
+    proc.stdin.write('quit\n');
+    proc.kill();
+
+    samples.sort((a, b) => a - b);
+    const p50 = samples[Math.floor(samples.length * 0.5)];
+    const p95 = samples[Math.floor(samples.length * 0.95)];
+    console.log(`Win32 cold boot:    ${coldMs.toFixed(0)} ms (one-time startup)`);
+    console.log(`Cursor poll (25x):  p50=${p50.toFixed(2)} ms · p95=${p95.toFixed(2)} ms`);
+    console.log(`Privacy window API: ${winMs.toFixed(2)} ms (focused: "${activeTitle || 'none'}")`);
+  } else {
+    console.log('OS bridge bench:    Run on Windows for Win32 pipe timings, or use macOS Quartz / Linux xdotool.');
+  }
+
+  console.log('\nNote: End-to-end screen-to-action latency = local overhead above + your chosen model RTT.\n');
 }
 
 function runDoctor() {

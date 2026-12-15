@@ -73,7 +73,7 @@ const SCENARIOS: Scenario[] = [
       {
         caption: 'Reading draft release notes in workspace',
         target: 'release-card',
-        tag: 'Verify v0.1.0 notes',
+        tag: 'Verify v0.2.1 notes',
         step: 1,
         cursor: { x: 48, y: 34 },
       },
@@ -360,7 +360,7 @@ export function DesktopSimulator() {
               {renderTag('release-card')}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 8 }}>
                 <span className="mono" style={{ fontSize: 11.5, color: '#7dd3fc' }}>
-                  release-v0.1.0.md
+                  release-v0.2.1.md
                 </span>
                 <span
                   className="mono"
@@ -377,7 +377,7 @@ export function DesktopSimulator() {
                 </span>
               </div>
               <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>
-                OpenSkydive Desktop v0.1.0
+                OpenSkydive Desktop v0.2.1
               </div>
               <p style={{ fontSize: 13, lineHeight: 1.55, color: '#94a3b8' }}>
                 Real-time vision + voice desktop co-pilot with Per-Monitor DPI-v2 Windows bridge,

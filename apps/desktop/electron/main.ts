@@ -647,18 +647,30 @@ function ensureLiveBridgeIfConfigured(): void {
   );
   liveClient.connect(state.mode, bounds.width, bounds.height);
 
+  // Adaptive diff-gated streaming: polls at 4 FPS (250ms) with lightweight 768px keyframes,
+  // enforcing Active Window Privacy Guard and only transmitting when SHA-1 frame pixels change.
+  let frameInFlight = false;
   liveFrameTimer = setInterval(() => {
+    if (frameInFlight) return;
+    frameInFlight = true;
     void (async () => {
       try {
-        const frame = await captureEngine.capturePrimary(1024, 60);
+        const activeTitle = await inputController.getActiveWindowTitle();
+        if (isSensitiveWindowTitle(activeTitle, config.safety).blocked) {
+          stopActiveRun('paused_human', 'Privacy Guard paused live stream on sensitive window.');
+          return;
+        }
+        const frame = await captureEngine.capturePrimary(768, 58);
         if (frame.changed) {
           liveClient?.sendScreenFrame(frame.jpegBase64);
         }
       } catch {
         // ignore transient frame errors
+      } finally {
+        frameInFlight = false;
       }
     })();
-  }, 1000);
+  }, 250);
 }
 
 function registerIpc(): void {

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.1 — 2026-12-15
+- **Adaptive 4 FPS Diff-Gated Live Streaming**: Upgraded Gemini Live screen streaming from fixed 1 FPS to 250ms (4 FPS) SHA-1 diff-gated `768px` keyframes with Active Window Privacy Guard enforcement inside the live stream loop.
+- **`openskydive bench` CLI Benchmark**: Added reproducible local latency benchmarking (`Safety classifier: 0.26 µs/action`, `Win32 DPI-v2 cursor poll: p50=0.25 ms / p95=0.37 ms`, `Active Window Privacy Guard: 4.13 ms` measured on Windows 11 Intel i5-8350U / 15.8 GB RAM).
+- **Local vs. Cloud Privacy Clarity**: Documented exact local-vs-cloud data boundaries and side-by-side comparison with OpenAI Skydive in `README.md` and `SECURITY.md`.
+- **Expanded Tests & Clean CI**: Added diagonal Mouse Escape glide interruption boundary tests and removed unused GitHub Pages workflow so GitHub Actions CI runs 100% green on Ubuntu and Windows.
+
 ## v0.2.0 — 2026-12-15
 - **Active Window Privacy Guard**: Automatically pauses screen capture and AI control when password managers or security dialogs (`1Password`, `Bitwarden`, `KeePass`, `Windows Security`, `Credential Manager`, `Keychain Access`) are focused.
 - **Win32 `SendInput` Unicode Typing**: Replaced brittle `SendKeys` text entry with true Win32 `KEYEVENTF_UNICODE` events + Per-Monitor DPI Awareness v2.

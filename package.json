@@ -1,6 +1,6 @@
 {
   "name": "openskydive-monorepo",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "description": "OpenSkydive — Open-source real-time AI desktop interface. Control and annotate your computer at the speed of thought.",
   "license": "MIT",

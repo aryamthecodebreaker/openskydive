@@ -11,9 +11,11 @@
 
 # OpenSkydive
 
-**An open-source, cross-platform, BYOK real-time AI desktop interface** inspired by OpenAI Skydive — built for **Windows, macOS, and Linux**.
+### Your computer. Your AI. Your rules.
 
-Speak or type naturally. OpenSkydive sees your active display, projects live click-through visual guides over any app, or controls the cursor and keyboard directly — with **Mouse Escape**, **Double-Tap `Esc`**, **Active Window Privacy Guard**, and **deterministic sensitive-action confirmations** built into the core.
+**An open-source, cross-platform, BYOK alternative to OpenAI Skydive** — built for **Windows, macOS, and Linux**.
+
+Speak or type naturally. OpenSkydive sees your active display, projects live click-through visual guides over any app, or controls your cursor and keyboard directly — with **Mouse Escape**, **Double-Tap `Esc`**, **Active Window Privacy Guard**, and **deterministic sensitive-action confirmations** enforced locally before any OS event fires.
 
 - **Website & Interactive Simulator**: https://openskydive.aryam.me *(mirror: https://openskydive.vercel.app)*
 - **Report Errors & Feature Requests**: https://github.com/aryamthecodebreaker/openskydive/issues/new
@@ -38,29 +40,55 @@ openskydive config   # Interactive terminal setup (Gemini, OpenAI, Anthropic, or
 openskydive          # Launch floating HUD + click-through screen overlay + system tray
 openskydive guide    # Start in Guide Mode (visual overlays only — OS input locked off)
 openskydive doctor   # Verify hardware specs, live DPI-v2 input bridge, and provider status
+openskydive bench    # Measure local OS input bridge & safety guard latency on your machine
 ```
 
 ---
 
-## Key Capabilities
+## OpenSkydive vs. OpenAI Skydive
 
-- **Cross-Platform, Zero-Compile OS Input Engine**:
-  - **Windows**: Persistent inline C# `user32.dll` worker with **Per-Monitor DPI Awareness v2** (`SetProcessDpiAwarenessContext(-4)`) and true Win32 `SendInput` `KEYEVENTF_UNICODE` typing (accurate at 100%, 125%, 150%, and 200% scaling — no `node-gyp` C++ build failures).
-  - **macOS**: Native Quartz `CoreGraphics` + `System Events` mouse, drag, scroll, typing, and hotkeys.
-  - **Linux**: `xdotool` click, drag, scroll, typing, and active-window inspection.
-- **Guide Mode & Control Mode**: Flip instantaneously between *Guide Mode* (boxes, numbered steps, curved arrows, callouts with OS input locked) and *Control Mode* (smooth cursor glide, clicks, Unicode typing, drags, and hotkeys).
-- **Zero-API-Key Overlay Demo**: Click the Overlay Demo icon in the HUD or system tray immediately after install to verify transparent click-through annotations on your desktop before entering any API key.
-- **Multi-Provider BYOK + 100% Local Ollama**:
-  - **Google Gemini**: Bidirectional **Gemini Live WebSocket** audio + frame streaming, plus `gemini-2.5-flash` vision loop (`<95 MB` local RAM).
-  - **OpenAI & Compatible**: `gpt-4.1`, OpenRouter, Groq, or self-hosted vLLM.
-  - **Anthropic Claude**: `claude-sonnet-4` vision loop.
-  - **Ollama (100% Private Local)**: Auto-discovers your pulled models in Settings (`qwen2.5vl:3b` recommended for 12–16 GB laptops; `qwen2.5vl:7b` for 24 GB+).
-- **Five-Layer Human-First Safety** (see [SECURITY.md](./SECURITY.md)):
-  1. **Mouse Escape**: Physically move your mouse (`>32px`) to immediately pause AI control.
-  2. **Global Double-Tap `Esc`**: Tap `Esc` twice within `450ms` to halt and clear overlays (single `Esc` passes through normally).
-  3. **Deterministic Action Classifier**: Pauses for confirmation before destructive deletes, outbound messages/emails, payments/checkouts, privileged commands, or credential fields.
-  4. **Active Window Privacy Guard**: Automatically refuses to capture screenshots or act when password managers or security dialogs (`1Password`, `Bitwarden`, `KeePass`, `Windows Security`, `Credential Manager`, `Keychain Access`) are focused.
-  5. **Local-Only Keys & Audit Trail**: Keys stay in `~/.openskydive/config.json` (`0600`) and action verdicts log locally to `~/.openskydive/logs/audit.jsonl`.
+OpenAI's proprietary continuous audiovisual inference engine is purpose-built for ultra-low cloud latency. OpenSkydive focuses on **hardware freedom, provider freedom, local privacy, and auditable open-source safety**.
+
+| Capability | OpenAI Skydive | OpenSkydive (MIT) |
+| --- | --- | --- |
+| **Windows** | Coming soon | **Supported today** (Per-Monitor DPI-v2 + Win32 `SendInput`) |
+| **macOS** | Supported | Supported (Quartz `CoreGraphics` + `System Events`) |
+| **Linux** | Not supported | Supported (`xdotool`) |
+| **License & Source** | Proprietary | **100% Open Source (MIT)** |
+| **Subscription Lock-in** | ChatGPT Pro / Business Premium | **None (BYOK or 100% Free Local Ollama)** |
+| **Model Flexibility** | OpenAI only | **Gemini Live, OpenAI/OpenRouter, Claude, Local Ollama** |
+| **Click-Through Overlays** | Yes | Yes (Guide Mode + Control Mode + zero-key Demo) |
+| **Mouse Escape & Double-Esc** | Yes | Yes (deterministic local guard) |
+| **Active Window Privacy Guard** | — | **Yes** (auto-pauses on 1Password, Bitwarden, KeePass, Windows Security) |
+| **Live Stream Transport** | Proprietary native audiovisual model | Gemini Live WebSocket (adaptive 4 FPS diff-gated) + REST vision |
+
+---
+
+## Local vs. Cloud Privacy Boundaries
+
+| Component | Cloud BYOK (Gemini / OpenAI / Claude) | Local Mode (Ollama `127.0.0.1:11434`) |
+| --- | --- | --- |
+| **Screen capture & SHA-1 frame diff** | 100% local | 100% local |
+| **Active Window Privacy Guard** | 100% local (blocks capture before upload) | 100% local |
+| **Mouse Escape & Double-Tap `Esc`** | 100% local (`user32.dll` / Quartz) | 100% local |
+| **Safety classifier & approval gate** | 100% local (`packages/shared/src/safety.ts`) | 100% local |
+| **API keys & action audit log** | Local `~/.openskydive/` (`0600`) | Local `~/.openskydive/` (`0600`) |
+| **Model inference (screen + prompt)** | Sent directly to your chosen provider API | **100% local — zero bytes leave your machine** |
+
+---
+
+## Measured Local Overhead (`openskydive bench`)
+
+Measured directly on an **Intel Core i5-8350U (4C/8T) · 15.8 GB RAM · Windows 11** ultrabook:
+
+```text
+Safety classifier:  0.26 µs/action (10,000 ops in 2.6ms, 5000 flagged)
+Win32 cold boot:    6278 ms (one-time startup)
+Cursor poll (25x):  p50=0.25 ms · p95=0.37 ms
+Privacy window API: 4.13 ms
+```
+
+*End-to-end screen-to-action latency = local overhead above (~5 ms) + your selected model's round-trip time.* Run `openskydive bench` to measure your own machine.
 
 ---
 

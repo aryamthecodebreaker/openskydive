@@ -306,7 +306,7 @@ export function SettingsApp() {
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#7f8a9e' }}>
-        <span>OpenSkydive v0.1.0 · MIT Open Source</span>
+        <span>OpenSkydive v0.2.1 · MIT Open Source</span>
         <button
           type="button"
           className="icon-btn"

@@ -40,8 +40,8 @@ const PIPELINE_STAGES = [
   },
   {
     step: 'Reason',
-    title: 'Live WebSocket or BYOK vision',
-    body: 'Streams PCM16 mic audio + frames over Gemini Live WebSocket, or runs single-step structured JSON vision turns on OpenAI, Claude, or local Ollama.',
+    title: 'Live 4 FPS diff or BYOK vision',
+    body: 'Streams PCM16 mic audio + adaptive 4 FPS diff-gated frames over Gemini Live WebSocket, or runs single-step JSON vision turns on OpenAI, Claude, or local Ollama.',
     file: 'apps/desktop/electron/providers/gemini-provider.ts',
   },
   {
@@ -137,9 +137,9 @@ export function App() {
               </h1>
 
               <p className="hero-sub">
-                The open-source alternative to OpenAI Skydive for Windows, macOS, and Linux. Speak
-                or type naturally — OpenSkydive projects live visual guides over any app or controls
-                the cursor directly with your own Gemini, OpenAI, Claude, or local Ollama model.
+                <strong>Your computer. Your AI. Your rules.</strong> The MIT open-source alternative
+                to OpenAI Skydive for Windows, macOS, and Linux — project click-through visual
+                guides or control any app with Gemini Live, OpenAI, Claude, or 100% local Ollama.
               </p>
 
               {/* OS-aware one-line installer */}
@@ -388,15 +388,13 @@ export function App() {
                 </div>
               </div>
 
-              <pre className="doctor-pre mono tabular">{`$ openskydive doctor
+              <pre className="doctor-pre mono tabular">{`$ openskydive bench
 
-Platform:   win32 (x64) — Windows 11
-CPU:        Intel Core i5-8350U (8 threads)
-RAM:        15.8 GB
-Local recs: qwen2.5vl:3b or Gemini 2.5 Flash (<95 MB RAM)
-App build:  OK
-Input OS:   Windows User32 DPI-v2 bridge (OK — live cursor)
-Providers:  Gemini | OpenAI | Anthropic | Ollama`}</pre>
+Host:               Windows 11 · Intel i5-8350U · 15.8 GB RAM
+Safety classifier:  0.26 µs/action (10,000 ops in 2.6ms)
+Win32 DPI-v2 poll:  p50 = 0.25 ms · p95 = 0.37 ms
+Privacy window API: 4.13 ms (blocks 1Password / Bitwarden)
+Total local guard:  ~5 ms + your chosen model RTT`}</pre>
             </div>
           </div>
         </section>

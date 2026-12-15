@@ -137,3 +137,19 @@ test('buildSystemPrompt reflects Guide vs Control mode and screen dimensions', (
   assert.match(controlPrompt, /2560x1440/);
   assert.equal(GEMINI_LIVE_TOOL_DECLARATIONS[0].name, 'desktop_action');
 });
+
+test('Mouse Escape interrupts active cursor glides at diagonal displacement boundaries', () => {
+  const glideWaypoints = [
+    { expected: { x: 100, y: 100 }, actual: { x: 105, y: 104 }, shouldAbort: false },
+    { expected: { x: 250, y: 200 }, actual: { x: 272, y: 222 }, shouldAbort: false }, // hypot(22,22)=31.1 <= 32
+    { expected: { x: 250, y: 200 }, actual: { x: 274, y: 224 }, shouldAbort: true },  // hypot(24,24)=33.9 > 32
+    { expected: { x: 600, y: 400 }, actual: { x: 540, y: 400 }, shouldAbort: true },
+  ];
+
+  for (const step of glideWaypoints) {
+    assert.equal(
+      didHumanMoveMouse(step.expected, step.actual, DEFAULT_APP_CONFIG.safety.mouseEscapeThresholdPx),
+      step.shouldAbort
+    );
+  }
+});
