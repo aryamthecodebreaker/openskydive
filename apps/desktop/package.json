@@ -1,0 +1,35 @@
+{
+  "name": "openskydive",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Open-source real-time AI desktop interface — voice, vision, screen annotations, and safe computer control.",
+  "main": "dist-electron/main.cjs",
+  "bin": {
+    "openskydive": "./bin/openskydive.js"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build:electron": "tsc --noEmit -p tsconfig.electron.json && node scripts/build-electron.mjs",
+    "build:renderer": "vite build",
+    "build": "pnpm run build:electron && pnpm run build:renderer",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.electron.json",
+    "start": "electron ."
+  },
+  "dependencies": {
+    "@openskydive/shared": "workspace:*",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "ws": "^8.18.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.2",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@types/ws": "^8.18.1",
+    "@vitejs/plugin-react": "^4.4.1",
+    "electron": "^35.2.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.3.5"
+  }
+}

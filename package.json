@@ -1,0 +1,17 @@
+{
+  "name": "openskydive-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenSkydive — Open-source real-time AI desktop interface. Control and annotate your computer at the speed of thought.",
+  "license": "MIT",
+  "scripts": {
+    "build": "pnpm --filter @openskydive/shared build && pnpm --filter openskydive build && pnpm --filter @openskydive/web build",
+    "build:shared": "pnpm --filter @openskydive/shared build",
+    "build:desktop": "pnpm --filter @openskydive/shared build && pnpm --filter openskydive build",
+    "build:web": "pnpm --filter @openskydive/web build",
+    "dev:desktop": "pnpm --filter @openskydive/shared build && pnpm --filter openskydive dev",
+    "dev:web": "pnpm --filter @openskydive/web dev",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @openskydive/shared build && node --test packages/shared/test/*.test.mjs"
+  }
+}
