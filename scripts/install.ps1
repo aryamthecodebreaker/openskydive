@@ -1,5 +1,5 @@
 # OpenSkydive One-Line Installer for Windows PowerShell (5.1 & 7+)
-# Usage: irm https://aryamthecodebreaker.github.io/openskydive/install.ps1 | iex
+# Usage: irm https://openskydive.aryam.me/install.ps1 | iex
 
 $ErrorActionPreference = 'Stop'
 

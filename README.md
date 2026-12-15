@@ -4,7 +4,7 @@
 
 Speak or type naturally. OpenSkydive sees your screen, overlays live annotations to guide you step-by-step, or takes over the cursor to get work done across any native or web app — with **Mouse Escape**, **double-tap `Esc`**, and **sensitive-action approvals** built into the core.
 
-Website: **https://aryamthecodebreaker.github.io/openskydive/**
+Website: **https://openskydive.aryam.me**
 
 ---
 
@@ -12,12 +12,12 @@ Website: **https://aryamthecodebreaker.github.io/openskydive/**
 
 ### Windows (PowerShell)
 ```powershell
-irm https://aryamthecodebreaker.github.io/openskydive/install.ps1 | iex
+irm https://openskydive.aryam.me/install.ps1 | iex
 ```
 
 ### macOS & Linux
 ```bash
-curl -fsSL https://aryamthecodebreaker.github.io/openskydive/install.sh | sh
+curl -fsSL https://openskydive.aryam.me/install.sh | sh
 ```
 
 Then launch:

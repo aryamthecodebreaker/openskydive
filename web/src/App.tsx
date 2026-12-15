@@ -17,11 +17,11 @@ import { DesktopSimulator } from './components/DesktopSimulator';
 import { SafetyLab } from './components/SafetyLab';
 
 const REPO_URL = 'https://github.com/aryamthecodebreaker/openskydive';
-const PAGES_BASE = 'https://aryamthecodebreaker.github.io/openskydive';
+const SITE_BASE = 'https://openskydive.aryam.me';
 
 const INSTALL_COMMANDS = {
-  windows: `irm ${PAGES_BASE}/install.ps1 | iex`,
-  unix: `curl -fsSL ${PAGES_BASE}/install.sh | sh`,
+  windows: `irm ${SITE_BASE}/install.ps1 | iex`,
+  unix: `curl -fsSL ${SITE_BASE}/install.sh | sh`,
 };
 
 const INSTALL_PREVIEW = {
@@ -382,8 +382,8 @@ export function App() {
           <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
             <a href={REPO_URL} target="_blank" rel="noreferrer">GitHub Repository</a>
             <a href={`${REPO_URL}/issues/new`} target="_blank" rel="noreferrer">Report an Error / Issue</a>
-            <a href={`${PAGES_BASE}/install.ps1`} target="_blank" rel="noreferrer">install.ps1</a>
-            <a href={`${PAGES_BASE}/install.sh`} target="_blank" rel="noreferrer">install.sh</a>
+            <a href={`${SITE_BASE}/install.ps1`} target="_blank" rel="noreferrer">install.ps1</a>
+            <a href={`${SITE_BASE}/install.sh`} target="_blank" rel="noreferrer">install.sh</a>
           </div>
         </div>
       </footer>

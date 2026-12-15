@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # OpenSkydive One-Line Installer for macOS & Linux
-# Usage: curl -fsSL https://aryamthecodebreaker.github.io/openskydive/install.sh | sh
+# Usage: curl -fsSL https://openskydive.aryam.me/install.sh | sh
 
 set -eu
 
